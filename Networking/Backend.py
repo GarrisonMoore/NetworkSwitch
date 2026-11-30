@@ -40,12 +40,11 @@ class NetworkBackend:
             for addr in addr_list:
                 if addr.family == psutil.AF_LINK:
                     mac_addr = addr.address.replace("-", ":").lower()
+                    mac_vendor = self.resolve_mac_vendor(mac_addr)
                 elif addr.family == socket.AF_INET:
                     ip_addr = addr.address
 
             isup = stats[name].isup if name in stats else False
-
-            mac_vendor = self.resolve_mac_vendor(mac_addr)
 
             iface = NetworkInterface(
                 name=name,
@@ -90,25 +89,27 @@ class NetworkBackend:
         # this also creates a new OUI cache if one doesn't exist
         oui_cache = self.load_oui_cache()
 
+        mac_oui = mac_addr[0:8]
+
         # check if the mac addr/vendor is already cached
-        if mac_addr in oui_cache:
-            return oui_cache[mac_addr]
+        if mac_oui in oui_cache:
+            return oui_cache[mac_oui]
 
         try:
-            url = f"https://api.macvendors.com/{mac_addr}"
+            url = f"https://api.macvendors.com/{mac_oui}"
             response = requests.get(url)
             # delay to prevent rate limiting on API calls
             time.sleep(1.1)
 
             if response.status_code == 200:
                 # save the returned vendor to the cache
-                oui_cache[mac_addr] = response.text.strip()
+                oui_cache[mac_oui] = response.text.strip()
                 self.save_oui_cache(oui_cache)
                 return response.text.strip()
 
             elif response.status_code == 404:
                 # save the unknown vendor to the cache
-                oui_cache[mac_addr] = "Unknown Vendor"
+                oui_cache[mac_oui] = "Unknown Vendor"
                 self.save_oui_cache(oui_cache)
                 return "Unknown Vendor"
 

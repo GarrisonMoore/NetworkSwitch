@@ -17,7 +17,6 @@ ACCENT_LAN = "#f3f4f6"  # Crisp off-white LAN stripe
 GOLD_PIN = "#d4af37"  # Metallic gold RJ45 contact pins
 LED_ACTIVE = "#00ff00"  # Bright green traffic LED
 LED_OFF = "#1a241a"  # Unlit dark LED
-
 CABLE_STANDBY = "#38bdf8"  # Cyan connected-but-disabled wire
 
 def truncate_text(text: str, max_len: int = 15) -> str:
@@ -154,7 +153,7 @@ class MainWindow(QMainWindow):
                 f"{status}"
                 f"{iface.name}\n"
                 f"{iface.ip_addr}\n"
-                f"{iface.mac_addr}\n"
+                f"{iface.mac_addr.upper()}\n"
                 f"{truncate_text(iface.mac_vendor)}"
                 )
 
