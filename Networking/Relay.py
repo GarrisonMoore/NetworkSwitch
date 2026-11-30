@@ -9,9 +9,8 @@ class PatchCable:
 
     Will use a layer 4 TCP reverse proxy to route traffic between the two PortJacks.
     """
-
     def __init__(self, source_jack: PortJack, dest_jack: PortJack):
-        if not source_jack.interface.is_local or dest_jack.interface.is_local:
+        if dest_jack.interface.is_local:
             raise ValueError("PatchCable must connect a local PortJack to a remote PortJack.")
 
         self.source_jack = source_jack
@@ -58,12 +57,15 @@ class PatchCable:
             local_writer.close()
             return
 
-        remote_reader, remote_writer = await(
-            asyncio.open_connection(self.dest_jack.interface.ip_addr,
-                                    int(self.dest_jack.port))
-        )
-        await(asyncio.gather(self.pipe(local_reader, remote_writer),
-                             self.pipe(remote_reader, local_writer)))
+        try:
+            remote_reader, remote_writer = await(
+                asyncio.open_connection(self.dest_jack.interface.ip_addr,
+                                        int(self.dest_jack.port))
+            )
+            await(asyncio.gather(self.pipe(local_reader, remote_writer),
+                                 self.pipe(remote_reader, local_writer)))
+        except ConnectionRefusedError as e:
+            return f"{e}"
 
     async def start_relay(self):
         """

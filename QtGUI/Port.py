@@ -75,7 +75,6 @@ class PortWidget(QFrame):
             self.refresh_style()
             self.drag_released.emit(self, event.globalPosition().toPoint())
         super().mouseReleaseEvent(event)
-        print(f"Mouse released at position: {event.globalPosition().toPoint()}")
 
 class PortConfigWindow(QDialog):
     def __init__(self, jack: PortJack, parent=None):

@@ -1,5 +1,4 @@
 import sys
-
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -11,8 +10,6 @@ from QtGUI.Port import PortWidget
 from QtGUI.Threading import AsyncRelayThread, ScanWorker
 from Networking.Backend import RouterUnit, NetworkBackend, PortJack, NetworkInterface
 from Networking.Relay import PatchCable
-
-
 
 # Port Accents, Pins & Status LEDs
 ACCENT_WAN = "#d97706"  # Amber / orange WAN stripe
