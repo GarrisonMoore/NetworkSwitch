@@ -135,6 +135,7 @@ class MainWindow(QMainWindow):
         """
         status = "[UP]" if router.interface.is_up else "[DOWN]"
         iface = router.interface
+        mac_addr = iface.mac_addr.upper() if iface.mac_addr else None
 
         # 1. Create the box widget
         chassis_box = QFrame()
@@ -153,7 +154,7 @@ class MainWindow(QMainWindow):
                 f"{status}"
                 f"{iface.name}\n"
                 f"{iface.ip_addr}\n"
-                f"{iface.mac_addr.upper()}\n"
+                f"{mac_addr}\n"
                 f"{truncate_text(iface.mac_vendor)}"
                 )
 
