@@ -1,13 +1,16 @@
 import sys
+
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QFrame, QGridLayout, QScrollArea
 )
 from PySide6.QtCore import Qt, QPoint, QEvent
-from GUI.Cable import CableOverlay
-from GUI.Port import PortWidget
-from GUI.Threading import AsyncRelayThread, ScanWorker
-from Networking.Backend import RouterUnit, NetworkBackend, PortJack, NetworkInterface, PatchCable
+from QtGUI.Cable import CableOverlay
+from QtGUI.Port import PortWidget
+from QtGUI.Threading import AsyncRelayThread, ScanWorker
+from Networking.Backend import RouterUnit, NetworkBackend, PortJack, NetworkInterface
+from Networking.Relay import PatchCable
 
 
 
@@ -81,11 +84,11 @@ class MainWindow(QMainWindow):
     def on_drag_started(self, src_widget: PortWidget):
         self.cable_overlay.setGeometry(self.container.rect())
         self.cable_overlay.drag_start_widget = src_widget
+        self.cable_overlay.drag_cursor_pos = QCursor.pos()
         self.cable_overlay.raise_()
 
     def on_drag_moved(self, global_pos: QPoint):
         self.cable_overlay.drag_cursor_pos = global_pos
-        self.cable_overlay.update()
 
     def on_drag_released(self, src_widget: PortWidget, global_pos: QPoint):
         self.cable_overlay.drag_start_widget = None

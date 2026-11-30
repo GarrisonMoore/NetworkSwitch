@@ -1,4 +1,4 @@
-from GUI.MainWindow import main
+from QtGUI.MainWindow import main
 
 if __name__ == "__main__":
     main()

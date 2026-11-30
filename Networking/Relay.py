@@ -3,7 +3,6 @@ import ipaddress
 
 from Networking.Objects import PortJack
 
-
 class PatchCable:
     """
     Represents a physical connection between two PortJacks.
@@ -24,6 +23,9 @@ class PatchCable:
         self.dest_jack.connected_cable = self
 
     def is_client_allowed(self, client_ip: str) -> bool:
+        """
+        Checks if a client is allowed to connect to the source PortJack
+        """
         client = ipaddress.ip_address(client_ip)
         matched = any(
             client in ipaddress.ip_network(entry, strict=False)
@@ -36,6 +38,9 @@ class PatchCable:
             return not matched
 
     async def pipe(self, reader, writer):
+        """
+        Pipes data from source to destination
+        """
         try:
             while data := await reader.read(4096):
                 writer.write(data)
@@ -43,8 +48,10 @@ class PatchCable:
         finally:
             writer.close()
 
-
     async def handle_client(self, local_reader, local_writer):
+        """
+        Handles a client connection
+        """
         client_ip = local_writer.get_extra_info("peername")[0]
 
         if not self.source_jack.enabled or not self.is_client_allowed(client_ip):
@@ -58,8 +65,10 @@ class PatchCable:
         await(asyncio.gather(self.pipe(local_reader, remote_writer),
                              self.pipe(remote_reader, local_writer)))
 
-
     async def start_relay(self):
+        """
+        Starts the relay (proxy)
+        """
         self._server = await(asyncio.start_server(
             self.handle_client,
             self.source_jack.interface.ip_addr,
@@ -71,6 +80,9 @@ class PatchCable:
             await self._server.serve_forever()
 
     async def stop_relay(self):
+        """
+        Stops the relay (proxy)
+        """
         self.active = False
         if self._server is not None:
             self._server.close()

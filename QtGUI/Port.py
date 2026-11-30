@@ -1,6 +1,5 @@
 from PySide6.QtWidgets import QFrame, QDialog, QLineEdit, QLabel, QCheckBox, QComboBox, QFormLayout, QListWidget, QPushButton
 from PySide6.QtCore import Qt, Signal
-
 from Networking.Objects import PortJack
 
 ACCENT_WAN = "#d97706"  # Amber / orange WAN stripe
@@ -10,8 +9,8 @@ CABLE_STANDBY = "#38bdf8"  # Cyan connected-but-disabled wire
 
 class PortWidget(QFrame):
     drag_started = Signal(object)
-    drag_moved = Signal(object)  # QPoint in global screen coords
-    drag_released = Signal(object, object)  # (start_port_widget, global_pos)
+    drag_moved = Signal(object)
+    drag_released = Signal(object, object)
 
     def __init__(self, jack: PortJack, accent_color: str = ACCENT_LAN):
         super().__init__()
@@ -48,9 +47,11 @@ class PortWidget(QFrame):
                 self.is_selected = True
                 self.refresh_style()
                 self.drag_started.emit(self)
+                print(f"Mouse pressed at position: {event.globalPosition().toPoint()}")
 
         elif event.button() == Qt.MouseButton.RightButton:
             dialog = PortConfigWindow(self.jack, parent=self)
+            print(f"{self.jack.jack_id} config window opened.")
             if dialog.exec():
                 self.refresh_style()
                 if self.jack.connected_cable is not None:
@@ -58,6 +59,7 @@ class PortWidget(QFrame):
 
         elif event.button() == Qt.MouseButton.MiddleButton and self.jack.connected_cable is not None:
             self.window().disconnect_cable(self.jack.connected_cable)
+            print(f"{self.jack.jack_id} cable disconnected.")
 
         super().mousePressEvent(event)
 
@@ -73,6 +75,7 @@ class PortWidget(QFrame):
             self.refresh_style()
             self.drag_released.emit(self, event.globalPosition().toPoint())
         super().mouseReleaseEvent(event)
+        print(f"Mouse released at position: {event.globalPosition().toPoint()}")
 
 class PortConfigWindow(QDialog):
     def __init__(self, jack: PortJack, parent=None):
@@ -93,6 +96,7 @@ class PortConfigWindow(QDialog):
             # Allow / Deny Selection
             self.allow_deny_box = QComboBox()
             self.allow_deny_box.addItems(["Allow", "Deny"])
+            self.allow_deny_box.setCurrentText(self.jack.allow_deny)
             layout.addRow(self.allow_deny_box)
 
             # Protocol Selection
@@ -101,6 +105,10 @@ class PortConfigWindow(QDialog):
             if jack.protocol in ["TCP", "UDP", "ANY"]:
                 self.protocol_box.setCurrentText(jack.protocol)
             layout.addRow(self.protocol_box)
+        else:
+            # if portjack is on a remote interface only allow configuring port, default target ip to the interface IP
+            self.target_ip = QLabel(f"{jack.interface.ip_addr}")
+            layout.addRow("Target: ", self.target_ip)
 
         # Port Selection
         self.port_entry = QLineEdit()
@@ -119,11 +127,6 @@ class PortConfigWindow(QDialog):
             self.whitelist.itemDoubleClicked.connect(self.remove_whitelist_entry)
             layout.addRow(self.whitelist)
 
-        else:
-            # if portjack is on a remote interface only allow configuring port, default target ip to the interface IP
-            self.target_ip = QLabel(f"{jack.interface.ip_addr}")
-            layout.addRow("Target: ", self.target_ip)
-
         save_btn = QPushButton("Save")
         save_btn.setAutoDefault(False)
         save_btn.setDefault(False)
@@ -141,6 +144,7 @@ class PortConfigWindow(QDialog):
             existing = [self.whitelist.item(i).text() for i in range(self.whitelist.count())]
             if entry not in existing:
                 self.whitelist.addItem(entry)
+                print(f"'{entry}' whitelist entry added on {self.jack.jack_id}.")
             self.whitelist_entry.clear()
 
     def remove_whitelist_entry(self, item):
@@ -148,6 +152,7 @@ class PortConfigWindow(QDialog):
         Removes a whitelist entry from the list widget.
         """
         self.whitelist.takeItem(self.whitelist.row(item))
+        print(f"'{item.text()}' whitelist entry removed from {self.jack.jack_id}.")
 
     def save_config(self):
         """
@@ -164,3 +169,4 @@ class PortConfigWindow(QDialog):
             self.jack.port = self.port_entry.text().strip()
 
         self.accept()
+        print(f"{self.jack.jack_id} config saved.")

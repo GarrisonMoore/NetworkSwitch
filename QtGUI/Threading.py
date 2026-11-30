@@ -4,8 +4,10 @@ from Networking.Backend import NetworkBackend
 from Networking.Objects import NetworkInterface
 from Networking.Relay import PatchCable
 
-
 class ScanWorker(QThread):
+    """
+    Worker thread for scanning the network asynchronously
+    """
     finished = Signal(list)
 
     def __init__(self, backend: NetworkBackend, default_route: NetworkInterface):
@@ -18,6 +20,9 @@ class ScanWorker(QThread):
         self.finished.emit(discovered_ifaces)
 
 class AsyncRelayThread(QThread):
+    """
+    Worker thread for managing asynchronous relay operations
+    """
     def __init__(self):
         super().__init__()
         self.loop = asyncio.new_event_loop()

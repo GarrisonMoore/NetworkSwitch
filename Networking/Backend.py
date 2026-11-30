@@ -1,4 +1,3 @@
-import asyncio
 import ipaddress
 import json
 import os
@@ -10,8 +9,6 @@ from concurrent.futures.thread import ThreadPoolExecutor
 import psutil
 import requests
 from Networking.Objects import NetworkInterface, PortJack, RouterUnit
-from Networking.Relay import PatchCable
-
 from Utils import Decorators
 
 timer = Decorators.timer
@@ -23,13 +20,12 @@ class NetworkBackend:
     """
     Represents a network backend with attributes such as dry_run and methods to get network interfaces, resolve MAC vendor,
     """
-
     def __init__(self, dry_run: bool = True):
         self.dry_run = dry_run
 
     def get_all_interfaces(self) -> list[NetworkInterface]:
         """
-        Returns a list of NetworkInterface Objects
+        Returns a list of local NIC's as NetworkInterface Objects
         """
         interfaces = []
         stats = psutil.net_if_stats()
@@ -64,7 +60,7 @@ class NetworkBackend:
 
     def get_default_interface(self) -> list[NetworkInterface]:
         """
-        Gets the returns a list of the defualt routes as NetworkInterface objects
+        Returns a list of the default routes as NetworkInterface objects
         """
         default_ifaces = []
 
@@ -90,6 +86,8 @@ class NetworkBackend:
         if not mac_addr or mac_addr == "00:00:00:00:00:00":
             return "Unknown Vendor"
 
+        # check the OUI cache before making an API call
+        # this also creates a new OUI cache if one doesn't exist
         oui_cache = self.load_oui_cache()
 
         # check if the mac addr/vendor is already cached
@@ -122,14 +120,14 @@ class NetworkBackend:
 
     def save_oui_cache(self, oui_cache: dict[str, str]):
         """
-        Saves the OUI cache to the file
+        Saves the OUI cache dict to a file as JSON
         """
         with open("oui_cache.json", "w") as f:
             json.dump(oui_cache, f, indent=2)
 
     def load_oui_cache(self) -> dict[str, str]:
         """
-        Loads the OUI cache from the file
+        Loads the JSON OUI cache dict from a file
         """
         if os.path.exists("oui_cache.json"):
             try:
@@ -142,7 +140,7 @@ class NetworkBackend:
     @staticmethod
     def ping(ip: str):
         """
-        Helper method to ping a host on a network
+        Helper function for scan_subnet: pings the given IP addr
         """
         flag_count = "-n" if os_name == "Windows" else "-c"
         flag_wait = "-w" if os_name == "Windows" else "-W"
@@ -205,26 +203,6 @@ class NetworkBackend:
         print(hosts)
         return hosts
 
-
-
-async def test_relay():
-    local_nic = NetworkInterface("test_local", ip_addr="127.0.0.1", is_up=True, is_local=True)
-    remote_host = NetworkInterface("printer", ip_addr="10.0.0.109", is_up=True, is_local=False)
-
-    src_jack = PortJack("local_1", local_nic)
-    src_jack.enabled = True
-    src_jack.port = "8147"
-    src_jack.allow_deny = "Allow"
-    src_jack.target_ips = ["127.0.0.1"]
-
-    dst_jack = PortJack("remote_1", remote_host)
-    dst_jack.port = "80"
-
-    cable = PatchCable(src_jack, dst_jack)
-    print("Relaying 127.0.0.1:8080 -> 10.0.0.109:80 ... Press Ctrl+C to stop.")
-    await cable.start_relay()
-
-
 if __name__ == "__main__":
     backend = NetworkBackend()
     interfaces = backend.get_all_interfaces()
@@ -255,5 +233,3 @@ if __name__ == "__main__":
             alive = backend.scan_subnet(iface)
             for host in alive:
                 print(f"Found host: {host}")
-
-    asyncio.run(test_relay())
