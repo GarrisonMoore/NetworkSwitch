@@ -6,6 +6,8 @@ import socket
 import subprocess
 import time
 from concurrent.futures.thread import ThreadPoolExecutor
+from operator import contains
+
 import psutil
 import requests
 from Networking.Objects import NetworkInterface, PortJack, RouterUnit
@@ -13,7 +15,6 @@ from Utils import Decorators
 
 timer = Decorators.timer
 verbose = Decorators.verbose_mode
-
 os_name = platform.system()
 
 class NetworkBackend:
@@ -22,11 +23,15 @@ class NetworkBackend:
     """
     def __init__(self, dry_run: bool = True):
         self.dry_run = dry_run
+        self.interfaces: list[NetworkInterface] | None = None
 
     def get_all_interfaces(self) -> list[NetworkInterface]:
         """
         Returns a list of local NIC's as NetworkInterface Objects
         """
+        if self.interfaces is not None:
+            return self.interfaces
+
         interfaces = []
         stats = psutil.net_if_stats()
 
@@ -54,8 +59,8 @@ class NetworkBackend:
                 is_up=isup
             )
             interfaces.append(iface)
-
-        return interfaces
+        self.interfaces = interfaces
+        return self.interfaces
 
     def get_default_interface(self) -> list[NetworkInterface]:
         """
@@ -82,6 +87,8 @@ class NetworkBackend:
         """
         Resolves the MAC vendor from the given MAC address
         """
+        print(f"Resolving MAC: {mac_addr}")
+
         if not mac_addr or mac_addr == "00:00:00:00:00:00":
             return "Unknown Vendor"
 
@@ -91,8 +98,13 @@ class NetworkBackend:
 
         mac_oui = mac_addr[0:8]
 
+        virtual_oui_list = ["2","6","a","e"]
+        second_byte = mac_oui[1:2]
+        if second_byte in virtual_oui_list:
+            oui_cache[mac_oui] = "Virtual"
+
         # check if the mac addr/vendor is already cached
-        if mac_oui in oui_cache:
+        elif mac_oui in oui_cache:
             return oui_cache[mac_oui]
 
         try:
