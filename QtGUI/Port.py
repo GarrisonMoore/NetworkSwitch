@@ -23,6 +23,15 @@ class PortWidget(QFrame):
         self.setStyleSheet(f"background-color: #0d0e11; border: 2px solid {accent_color}; border-radius: 3px;")
         self.refresh_style()
 
+    def __repr__(self) -> str:
+        iface = getattr(self.jack, "interface", None)
+        iface_label = getattr(iface, "name", None) or getattr(iface, "ip_addr", None) or "unknown"
+        port = getattr(self.jack, "port", None)
+        jack_id = getattr(self.jack, "jack_id", None)
+        port_part = f":{port}" if port else ""
+        id_part = f" ({jack_id})" if jack_id else ""
+        return f"<PortWidget {iface_label}{port_part}{id_part}>"
+
     def refresh_style(self):
         if self.is_selected:
             border = ACCENT_WAN  # Amber: actively dragging
