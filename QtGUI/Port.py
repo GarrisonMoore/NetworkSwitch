@@ -47,7 +47,6 @@ class PortWidget(QFrame):
                 self.is_selected = True
                 self.refresh_style()
                 self.drag_started.emit(self)
-                print(f"Mouse pressed at position: {event.globalPosition().toPoint()}")
 
         elif event.button() == Qt.MouseButton.RightButton:
             dialog = PortConfigWindow(self.jack, parent=self)

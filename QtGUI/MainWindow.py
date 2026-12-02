@@ -82,6 +82,8 @@ class MainWindow(QMainWindow):
         self.cable_overlay.drag_start_widget = src_widget
         self.cable_overlay.drag_cursor_pos = QCursor.pos()
         self.cable_overlay.raise_()
+        target = QApplication.widgetAt(QCursor.pos())
+        print(f"[Drag Started] Over widget: {target}")
 
     def on_drag_moved(self, global_pos: QPoint):
         self.cable_overlay.drag_cursor_pos = global_pos
