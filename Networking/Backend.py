@@ -98,14 +98,17 @@ class NetworkBackend:
 
         mac_oui = mac_addr[0:8]
 
-        virtual_oui_list = ["2","6","a","e"]
-        second_byte = mac_oui[1:2]
-        if second_byte in virtual_oui_list:
-            oui_cache[mac_oui] = "Virtual"
+        laa_chars = ["2","6","a","e"]
+        second_char = mac_oui[1:2]
 
         # check if the mac addr/vendor is already cached
-        elif mac_oui in oui_cache:
+        if mac_oui in oui_cache:
             return oui_cache[mac_oui]
+
+        elif second_char in laa_chars:
+            oui_cache[mac_oui] = "LAA"
+            self.save_oui_cache(oui_cache)
+            return "LAA"
 
         try:
             url = f"https://api.macvendors.com/{mac_oui}"
